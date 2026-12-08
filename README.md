@@ -1,17 +1,25 @@
 # FoKG Mini Project – Fact Checking Engine
 
-Foundations of Knowledge Graphs, Paderborn University, WS 2026/27.
+Foundations of Knowledge Graphs (L.079.05732), Paderborn University, WS 2026/27.
 
-**Team:** Name 1 (matriculation no.), Name 2, Name 3
-**GERBIL team name:** your-team-name
+**Team:** Krish Parikh
+**GERBIL team name:** Krish Parikh
 
 ## What it does
 
-Reads facts (RDF statements) and gives each one a truth score from 0.0 (false) to 1.0 (true).
-The output `result.ttl` can be uploaded to GERBIL.
+Reads facts (reified RDF statements) and gives each one a truth score from 0.0 (false) to 1.0 (true).
+The output file (`result.ttl` format) can be uploaded to GERBIL for evaluation.
 
-Current approach: for each fact, ask DBpedia (public SPARQL endpoint) whether the exact
-triple exists. Yes → 1.0, no → 0.0, lookup failed → 0.5.
+**Approach:** for each fact `(subject, predicate, object)`, the program asks DBpedia
+(public SPARQL endpoint, `https://dbpedia.org/sparql`) whether this exact triple exists:
+
+| DBpedia answer | Score |
+|---|---|
+| Triple exists | 1.0 |
+| Triple does not exist | 0.0 |
+| Lookup failed (timeout / no connection) | 0.5 |
+
+Answers are saved in `cache.json`, so running the program again is fast and only failed lookups are retried.
 
 ## Requirements
 
@@ -22,7 +30,7 @@ triple exists. Yes → 1.0, no → 0.0, lookup failed → 0.5.
 
 ```bash
 # 1. Get the code
-git clone <your-repo-url>
+git clone https://github.com/coder-phoder/fokg-mini-project.git
 cd fokg-mini-project
 
 # 2. Create and activate a virtual environment
@@ -39,18 +47,34 @@ python fact_checker.py --input data/FoKG26-train.nt --output results/train_resul
 python fact_checker.py --input data/FoKG26-test.nt --output results/test_result.ttl
 ```
 
+Quick check that everything works (first 10 facts only, a few seconds):
+
+```bash
+python fact_checker.py --input data/FoKG26-train.nt --output results/smoke.ttl --limit 10
+```
+
+Each full run takes a few minutes (one DBpedia query per fact).
+
+## Output format
+
+One line per fact, as required by GERBIL:
+
+```
+<http://swc2017.aksw.org/task2/dataset/stmt_0> <http://swc2017.aksw.org/hasTruthValue> "1.0"^^<http://www.w3.org/2001/XMLSchema#double> .
+```
+
 ## Files
 
 | File | Purpose |
 |---|---|
-| `fact_checker.py` | Main script |
-| `requirements.txt` | Python packages |
-| `data/` | Train and test data from PANDA |
+| `fact_checker.py` | Main script (load facts → score with DBpedia → write result file → check file → print AUC) |
+| `requirements.txt` | Python packages (rdflib, requests, scikit-learn) |
+| `data/` | Train (`FoKG26-train.nt`, 765 facts) and test (`FoKG26-test.nt`, 327 facts) data from PANDA |
 | `results/` | Generated result files |
 
 ## Results
 
-| Dataset | ROC AUC (GERBIL) | GERBIL link |
+| Dataset | ROC AUC (GERBIL) | GERBIL experiment |
 |---|---|---|
-| Train | – | – |
-| Test | – | – |
+| FoKG 2026 Train | 0.9235 | https://gerbil-kbc.aksw.org/gerbil/experiment?id=202612080000 |
+| FoKG 2026 Test | 0.9049 | https://gerbil-kbc.aksw.org/gerbil/experiment?id=202612080001 |
